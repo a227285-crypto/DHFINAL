@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HoneyTrip 🇯🇵</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-cream: #FFFDE7;
+            --text-brown: #5D4037;
+            --btn-brown: #8D6E63;
+            --btn-shadow: #5D4037;
+            --hedy-pink: #E1BEE7;
+            --active-tab-bg: #D7CCC8;
+            --nav-bg: #FFFFFF;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html, body {
+            margin: 0; padding: 0;
+            height: 100%;
+            background-color: var(--bg-cream);
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            color: var(--text-brown);
+            overflow: hidden;
+        }
+
+        /* 3D 按鈕 */
+        .btn-3d {
+            border: none; padding: 10px 20px; font-size: 1rem;
+            border-radius: 20px; font-weight: bold; cursor: pointer;
+            transition: transform 0.1s; color: white;
+            display: flex; align-items: center; justify-content: center; gap: 5px;
+        }
+        .btn-brown { background-color: var(--btn-brown); box-shadow: 0 4px 0 var(--btn-shadow); }
+        .btn-brown:active { transform: translateY(4px); box-shadow: 0 0 0 var(--btn-shadow); }
+        .btn-pink { background-color: #F8BBD0; color: #880E4F; box-shadow: 0 4px 0 #C2185B; }
+        .btn-pink:active { transform: translateY(4px); box-shadow: 0 0 0 #C2185B; }
+
+        /* 版面結構 */
+        .app-container {
+            display: flex; flex-direction: column;
+            height: 100dvh;
+            max-width: 600px; margin: 0 auto;
+            background-color: var(--bg-cream);
+        }
+
+        .header {
+            padding: 15px 20px; background: var(--nav-bg);
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); z-index: 10;
+        }
+
+        .content-area { 
+            flex: 1; 
+            overflow-y: auto; 
+            position: relative; 
+            padding-bottom: 20px;
+        }
+
+        .bottom-nav {
+            background: var(--nav-bg); padding: 10px 0; padding-bottom: max(10px, env(safe-area-inset-bottom));
+            display: flex; justify-content: space-around;
+            border-top-left-radius: 20px; border-top-right-radius: 20px;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.05); z-index: 20;
+        }
+        .nav-icon { flex: 1; text-align: center; opacity: 0.5; cursor: pointer; transition: all 0.2s; }
+        .nav-icon.active { opacity: 1; transform: translateY(-5px); color: var(--btn-brown); }
+        .nav-label { font-size: 0.7rem; display: block; font-weight: bold; margin-top: 2px; }
+
+        /* Sidebar Layout */
+        .layout-with-sidebar { display: flex; height: 100%; }
+        .sidebar {
+            width: 70px; padding-top: 20px;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+            overflow-y: auto;
+        }
+        .date-pill {
+            width: 50px; height: 50px; background: #EEEEEE;
+            border-radius: 15px; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; color: #999; font-size: 0.9rem; cursor: pointer;
+        }
+        .date-pill.active {
+            background: var(--btn-brown); color: white;
+            transform: scale(1.1); box-shadow: 2px 2px 5px rgba(0,0,0,0.2);
+        }
+        .main-view { flex: 1; padding: 15px; overflow-y: auto; padding-bottom: 80px; }
+
+        /* 卡片與表單 */
+        .card {
+            background: white; border-radius: 15px; padding: 15px; margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        input, textarea {
+            width: 100%; padding: 10px; margin-bottom: 8px;
+            border: 2px solid #E0E0E0; border-radius: 10px;
+            font-family: inherit; outline: none; box-sizing: border-box;
+        }
+        input:focus, textarea:focus { border-color: var(--btn-brown); }
+
+        .time-badge {
+            background: var(--active-tab-bg); color: var(--text-brown);
+            padding: 3px 8px; border-radius: 8px; font-weight: bold; font-size: 0.85rem;
+            display: inline-block; margin-bottom: 5px;
+        }
+
+        /* Cropper Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85); z-index: 9999;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal-box { background: white; padding: 20px; border-radius: 20px; width: 90%; max-width: 400px; }
+
+        @keyframes popIn { 0% {transform:scale(0.95); opacity:0;} 100% {transform:scale(1); opacity:1;} }
+        .animate-pop { animation: popIn 0.3s ease-out; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const dates = [
+            { id: 1, label: '1/11' }, { id: 2, label: '1/12' },
+            { id: 3, label: '1/13' }, { id: 4, label: '1/14' },
+            { id: 5, label: '1/15' }, { id: 6, label: '1/16' }
+        ];
+
+        // --- 圖片裁剪元件 ---
+        const ImageCropper = ({ src, onConfirm, onCancel }) => {
+            const imgRef = useRef(null);
+            const cropperRef = useRef(null);
+            useEffect(() => {
+                if(imgRef.current) cropperRef.current = new Cropper(imgRef.current, { viewMode: 1, dragMode: 'move', autoCropArea: 0.8, background: false });
+                return () => cropperRef.current?.destroy();
+            }, [src]);
+            const handleConfirm = () => { if(cropperRef.current) onConfirm(cropperRef.current.getCroppedCanvas().toDataURL('image/jpeg', 0.8)); };
+            return (
+                <div className="modal-overlay">
+                    <div className="modal-box">
+                        <h3 style={{textAlign:'center', marginTop:0}}>✂️ 調整照片</h3>
+                        <div style={{height:'300px', background:'#333', borderRadius:'10px', overflow:'hidden', marginBottom:'15px'}}>
+                            <img ref={imgRef} src={src} style={{maxWidth:'100%'}} />
+                        </div>
+                        <div style={{display:'flex', gap:'10px', justifyContent:'center'}}>
+                            <button className="btn-3d" style={{background:'#ccc', color:'#555'}} onClick={onCancel}>取消</button>
+                            <button className="btn-3d btn-brown" onClick={handleConfirm}>完成</button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 行程頁面 ---
+        const ItineraryView = ({ data, setData }) => {
+            const [dateId, setDateId] = useState(1);
+            const [isAdding, setIsAdding] = useState(false);
+            const [form, setForm] = useState({ time: '', title: '', location: '', photo: null });
+            const [tempImg, setTempImg] = useState(null);
+
+            const handleFile = (e) => {
+                if(e.target.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = () => setTempImg(reader.result);
+                    reader.readAsDataURL(e.target.files[0]);
+                }
+                e.target.value = '';
+            };
+            const addItem = () => {
+                if(!form.title) return alert('請輸入標題');
+                setData(prev => ({ ...prev, itinerary: { ...prev.itinerary, [dateId]: [...(prev.itinerary[dateId] || []), { id: Date.now(), ...form }] } }));
+                setIsAdding(false); setForm({ time: '', title: '', location: '', photo: null });
+            };
+            const sortedItems = [...(data.itinerary[dateId] || [])].sort((a,b) => a.time.localeCompare(b.time));
+
+            return (
+                <div className="layout-with-sidebar animate-pop">
+                    <div className="sidebar">{dates.map(d => <div key={d.id} className={`date-pill ${dateId===d.id?'active':''}`} onClick={()=>setDateId(d.id)}>{d.label}</div>)}</div>
+                    <div className="main-view">
+                        <h2 style={{marginTop:0, color:'var(--btn-brown)'}}>📅 {dates.find(d=>d.id===dateId).label} 行程表</h2>
+                        {sortedItems.length === 0 && <p style={{color:'#999', textAlign:'center', marginTop:'50px'}}>目前沒有行程<br/>按右下角 + 新增</p>}
+                        {sortedItems.map(item => (
+                            <div key={item.id} className="card">
+                                <div style={{display:'flex', justifyContent:'space-between'}}>
+                                    <div>
+                                        {item.time && <span className="time-badge">🕒 {item.time}</span>}
+                                        <div style={{fontWeight:'bold', fontSize:'1.1rem'}}>{item.title}</div>
+                                        {item.location && <a href={`https://www.google.com/maps/search/?api=1&query=${item.location}`} target="_blank" style={{color:'#1976D2', textDecoration:'none', fontSize:'0.9rem'}}>📍 {item.location}</a>}
+                                    </div>
+                                    <div onClick={()=>confirm('刪除？') && setData(prev=>({...prev, itinerary:{...prev.itinerary, [dateId]: prev.itinerary[dateId].filter(x=>x.id!==item.id)}}))} style={{color:'#ccc', cursor:'pointer'}}>×</div>
+                                </div>
+                                {item.photo && <img src={item.photo} style={{width:'100%', borderRadius:'10px', marginTop:'10px'}} />}
+                            </div>
+                        ))}
+                        <button className="btn-3d btn-brown" style={{position:'fixed', bottom:'90px', right:'20px', borderRadius:'50%', width:'60px', height:'60px', fontSize:'2rem', boxShadow:'0 5px 15px rgba(0,0,0,0.2)'}} onClick={()=>setIsAdding(true)}>+</button>
+                    </div>
+                    {isAdding && (
+                        <div className="modal-overlay" style={{zIndex: 100}}>
+                            <div className="modal-box">
+                                <h3>➕ 新增行程</h3>
+                                <input type="time" value={form.time} onChange={e=>setForm({...form, time:e.target.value})} />
+                                <input placeholder="標題" value={form.title} onChange={e=>setForm({...form, title:e.target.value})} />
+                                <input placeholder="地點 (Google Map)" value={form.location} onChange={e=>setForm({...form, location:e.target.value})} />
+                                <div style={{margin:'10px 0', textAlign:'center'}}>
+                                    {form.photo ? (<div><img src={form.photo} style={{maxHeight:'120px', borderRadius:'10px', display:'block', margin:'0 auto'}} /><button style={{color:'red', background:'none', border:'none', marginTop:'5px'}} onClick={()=>setForm({...form, photo:null})}>移除照片</button></div>) 
+                                    : (<label className="btn-3d" style={{background:'#eee', color:'#555', display:'inline-block'}}>📸 上傳照片<input type="file" hidden accept="image/*" onChange={handleFile} /></label>)}
+                                </div>
+                                <div style={{display:'flex', gap:'10px'}}><button className="btn-3d" style={{flex:1, background:'#ccc', color:'#555'}} onClick={()=>setIsAdding(false)}>取消</button><button className="btn-3d btn-brown" style={{flex:1}} onClick={addItem}>確定</button></div>
+                            </div>
+                        </div>
+                    )}
+                    {tempImg && <ImageCropper src={tempImg} onConfirm={(url)=>{setForm(p=>({...p, photo:url})); setTempImg(null);}} onCancel={()=>setTempImg(null)} />}
+                </div>
+            );
+        };
+
+        // --- 日記頁面 ---
+        const DiaryView = ({ data, setData }) => {
+            const [dateId, setDateId] = useState(1);
+            const [isAdding, setIsAdding] = useState(false);
+            const [entryText, setEntryText] = useState('');
+            const [entryPhoto, setEntryPhoto] = useState(null);
+            const [tempImg, setTempImg] = useState(null);
+
+            const handleFile = (e) => { if(e.target.files[0]) { const r = new FileReader(); r.onload=()=>setTempImg(r.result); r.readAsDataURL(e.target.files[0]); }};
+            const addEntry = () => {
+                if(!entryText && !entryPhoto) return;
+                setData(prev => ({ ...prev, diary: { ...prev.diary, [dateId]: [{ id: Date.now(), text: entryText, photo: entryPhoto }, ...(prev.diary[dateId] || [])] } }));
+                setIsAdding(false); setEntryText(''); setEntryPhoto(null);
+            };
+
+            return (
+                <div className="layout-with-sidebar animate-pop">
+                    <div className="sidebar">{dates.map(d => <div key={d.id} className={`date-pill ${dateId===d.id?'active':''}`} onClick={()=>setDateId(d.id)}>{d.label}</div>)}</div>
+                    <div className="main-view">
+                        <h2 style={{marginTop:0, color:'var(--btn-brown)'}}>📖 {dates.find(d=>d.id===dateId).label} 日記</h2>
+                        {!isAdding ? (
+                            <div className="card" style={{border:'2px dashed #ccc', textAlign:'center', padding:'20px', color:'#999', cursor:'pointer'}} onClick={()=>setIsAdding(true)}>✍️ 點這裡寫日記...</div>
+                        ) : (
+                            <div className="card" style={{border:'2px solid var(--btn-brown)'}}>
+                                <textarea rows="4" placeholder="今天發生了..." value={entryText} onChange={e=>setEntryText(e.target.value)} autoFocus></textarea>
+                                <div style={{marginBottom:'10px'}}>
+                                    {entryPhoto ? (<div style={{position:'relative', display:'inline-block'}}><img src={entryPhoto} style={{maxHeight:'100px', borderRadius:'10px'}} /><button onClick={()=>setEntryPhoto(null)} style={{position:'absolute', top:0, right:0, background:'red', color:'white', border:'none', borderRadius:'50%', width:'20px'}}>×</button></div>) 
+                                    : (<label style={{cursor:'pointer', fontSize:'1.5rem'}}>📷 <input type="file" hidden accept="image/*" onChange={handleFile} /></label>)}
+                                </div>
+                                <div style={{display:'flex', gap:'10px', justifyContent:'flex-end'}}><button className="btn-3d" style={{background:'#ccc', padding:'5px 15px', fontSize:'0.9rem', color:'#555'}} onClick={()=>{setIsAdding(false); setEntryText(''); setEntryPhoto(null);}}>取消</button><button className="btn-3d btn-brown" style={{padding:'5px 15px', fontSize:'0.9rem'}} onClick={addEntry}>發佈</button></div>
+                            </div>
+                        )}
+                        {(data.diary[dateId] || []).map(entry => (
+                            <div key={entry.id} className="card">
+                                <div style={{display:'flex', justifyContent:'space-between'}}><div style={{whiteSpace:'pre-wrap', width:'90%'}}>{entry.text}</div><span onClick={()=>confirm('刪除？') && setData(prev=>({...prev, diary:{...prev.diary, [dateId]: prev.diary[dateId].filter(e=>e.id!==entry.id)}}))} style={{color:'#ccc', cursor:'pointer'}}>×</span></div>
+                                {entry.photo && <img src={entry.photo} style={{width:'100%', borderRadius:'10px', marginTop:'10px', transform:'rotate(-1deg)', border:'4px solid #fff', boxShadow:'0 2px 5px rgba(0,0,0,0.1)'}} />}
+                            </div>
+                        ))}
+                    </div>
+                    {tempImg && <ImageCropper src={tempImg} onConfirm={(url)=>{setEntryPhoto(url); setTempImg(null);}} onCancel={()=>setTempImg(null)} />}
+                </div>
+            );
+        };
+
+        // --- 記帳頁面 (含統計) ---
+        const MoneyView = ({ data, setData }) => {
+            const [jpy, setJpy] = useState('');
+            const [title, setTitle] = useState('');
+            const [price, setPrice] = useState('');
+            const [payer, setPayer] = useState('D');
+
+            const rate = data.rate !== undefined ? data.rate : 0.22;
+            const handleRateChange = (e) => setData(prev => ({...prev, rate: e.target.value}));
+
+            const addExpense = () => {
+                if(!title || !price) return;
+                setData(p => ({...p, expenses: [{id:Date.now(), title, price:parseInt(price), payer}, ...p.expenses]}));
+                setTitle(''); setPrice('');
+            };
+
+            const totalD = data.expenses.filter(e=>e.payer==='D').reduce((a,b)=>a+b.price,0);
+            const totalH = data.expenses.filter(e=>e.payer==='H').reduce((a,b)=>a+b.price,0);
+            const totalAll = totalD + totalH;
+            
+            // 結算邏輯
+            const diff = totalD - totalH;
+            const settlement = diff > 0 ? `H 應給 D $${Math.round(diff/2)}` : (diff < 0 ? `D 應給 H $${Math.round(Math.abs(diff)/2)}` : '目前兩平');
+            const numericRate = parseFloat(rate) || 0;
+
+            return (
+                <div className="main-view animate-pop">
+                    <div className="card" style={{textAlign:'center'}}>
+                        <div style={{display:'flex', justifyContent:'center', alignItems:'center', gap:'5px', color:'#888', marginBottom:'10px'}}>
+                            <span>當前匯率:</span>
+                            <input type="number" value={rate} onChange={handleRateChange} style={{width:'80px', margin:0, padding:'2px', textAlign:'center', fontSize:'1rem', border:'1px solid #ccc', borderRadius:'5px'}} />
+                        </div>
+                        <div style={{fontSize:'2rem', margin:'10px 0'}}>
+                            ¥ <input style={{width:'100px', fontSize:'2rem', border:'none', borderBottom:'2px solid var(--btn-brown)', textAlign:'center', background:'transparent'}} type="number" value={jpy} onChange={e=>setJpy(e.target.value)} placeholder="0" />
+                        </div>
+                        <div style={{color:'var(--btn-brown)', fontWeight:'bold', fontSize:'1.5rem'}}>= NT$ {Math.round((parseFloat(jpy)||0) * numericRate)}</div>
+                    </div>
+
+                    <div className="card">
+                        <h3>📝 記帳 (台幣)</h3>
+                        <div style={{display:'flex', gap:'5px'}}>
+                            <input style={{flex:2}} placeholder="項目" value={title} onChange={e=>setTitle(e.target.value)} />
+                            <input style={{flex:1}} type="number" placeholder="$" value={price} onChange={e=>setPrice(e.target.value)} />
+                        </div>
+                        <div style={{display:'flex', gap:'10px', marginTop:'5px'}}>
+                            <div style={{flex:1, display:'flex', background:'#eee', borderRadius:'10px', padding:'5px'}}>
+                                {['D','H'].map(who => (<div key={who} onClick={()=>setPayer(who)} style={{flex:1, textAlign:'center', padding:'8px', borderRadius:'8px', cursor:'pointer', fontWeight:'bold', background: payer===who ? (who==='D'?'var(--btn-brown)':'#F48FB1') : 'transparent', color: payer===who ? 'white' : '#555'}}>{who}</div>))}
+                            </div>
+                            <button className="btn-3d btn-brown" onClick={addExpense} style={{flex:1}}>新增</button>
+                        </div>
+                    </div>
+
+                    {/* 統計卡片 */}
+                    <div className="card" style={{background:'#FFF3E0', border:'2px solid #FFE0B2'}}>
+                        <h3 style={{marginTop:0, textAlign:'center', color:'var(--btn-brown)'}}>📊 帳務統計</h3>
+                        <div style={{display:'flex', justifyContent:'space-between', marginBottom:'10px', fontSize:'1.1rem', paddingBottom:'10px', borderBottom:'1px dashed #ccc'}}>
+                            <span>總支出:</span><b>${totalAll}</b>
+                        </div>
+                        <div style={{display:'flex', gap:'10px', marginBottom:'15px'}}>
+                            <div style={{flex:1, background:'var(--btn-brown)', color:'white', textAlign:'center', padding:'10px', borderRadius:'10px'}}>
+                                <small>D 付了</small><br/><strong>${totalD}</strong>
+                            </div>
+                            <div style={{flex:1, background:'#F48FB1', color:'white', textAlign:'center', padding:'10px', borderRadius:'10px'}}>
+                                <small>H 付了</small><br/><strong>${totalH}</strong>
+                            </div>
+                        </div>
+                        <div style={{textAlign:'center', padding:'10px', background:'white', borderRadius:'10px', fontWeight:'bold', color:'var(--text-brown)', boxShadow:'0 2px 5px rgba(0,0,0,0.1)'}}>
+                            結算: <span style={{color:'#D84315'}}>{settlement}</span>
+                        </div>
+                    </div>
+
+                    {data.expenses.map(ex => (
+                        <div key={ex.id} className="card" style={{display:'flex', justifyContent:'space-between', padding:'10px 15px', borderLeft:`5px solid ${ex.payer==='D'?'var(--btn-brown)':'#F48FB1'}`}}>
+                            <div><b>{ex.title}</b> <small style={{color:'#888'}}>({ex.payer})</small></div>
+                            <div style={{display:'flex', gap:'10px'}}><b>${ex.price}</b><span onClick={()=>confirm('刪除?')&&setData(p=>({...p, expenses:p.expenses.filter(i=>i.id!==ex.id)}))} style={{cursor:'pointer', color:'#ccc'}}>×</span></div>
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
+        // --- 行李頁面 ---
+        const PackingView = ({ data, setData }) => {
+            const [text, setText] = useState('');
+            const addItem = () => { if(!text) return; setData(p => ({...p, packing: [...p.packing, {id:Date.now(), text, checked:false}]})); setText(''); };
+            return (
+                <div className="main-view animate-pop">
+                    <h2 style={{textAlign:'center', color:'var(--btn-brown)'}}>🎒 行李清單</h2>
+                    <div style={{display:'flex', gap:'10px', marginBottom:'20px'}}><input value={text} onChange={e=>setText(e.target.value)} placeholder="新增物品..." /><button className="btn-3d btn-brown" onClick={addItem}>+</button></div>
+                    {data.packing.map(item => (
+                        <div key={item.id} className="card" style={{display:'flex', alignItems:'center', gap:'10px', opacity:item.checked?0.6:1, background:item.checked?'#f5f5f5':'white'}} onClick={()=>setData(p=>({...p, packing:p.packing.map(i=>i.id===item.id?{...i, checked:!i.checked}:i)}))}>
+                            <div style={{fontSize:'1.2rem', color:item.checked?'var(--btn-brown)':'#ddd'}}>{item.checked?'☑':'☐'}</div><div style={{flex:1, textDecoration:item.checked?'line-through':'none'}}>{item.text}</div><span onClick={(e)=>{e.stopPropagation(); confirm('刪除?')&&setData(p=>({...p, packing:p.packing.filter(i=>i.id!==item.id)}))}} style={{padding:'5px'}}>🗑️</span>
+                        </div>
+                    ))}
+                </div>
+            );
+        };
+
+        // --- 主程式 ---
+        const App = () => {
+            const [user, setUser] = useState(null);
+            const [tab, setTab] = useState('itinerary'); 
+            const [data, setData] = useState({ itinerary: {}, diary: {}, expenses: [], packing: [{id: 1, text: '護照', checked: false}, {id: 2, text: '網卡/WIFI', checked: false}], rate: 0.22 });
+
+            useEffect(() => { const s = localStorage.getItem('honeytrip_final_v8'); if(s) { const p = JSON.parse(s); if(p.rate===undefined) p.rate=0.22; setData(p); } }, []);
+            useEffect(() => { localStorage.setItem('honeytrip_final_v8', JSON.stringify(data)); }, [data]);
+
+            if (!user) {
+                return (
+                    <div className="app-container" style={{justifyContent:'center', alignItems:'center'}}>
+                        <h1 style={{fontSize:'2.5rem', color:'var(--btn-brown)', marginBottom:'40px'}}>Who are you?</h1>
+                        <button className="btn-3d btn-brown" style={{width:'200px', marginBottom:'20px', padding:'15px'}} onClick={()=>setUser('D')}>👱‍♂️ D</button>
+                        <button className="btn-3d btn-pink" style={{width:'200px', padding:'15px'}} onClick={()=>setUser('H')}>👱‍♀️ HEDY</button>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="app-container">
+                    <div className="header"><div style={{fontSize:'1.2rem', fontWeight:'900', color:'var(--btn-brown)'}}>HoneyTrip 🇯🇵</div><div style={{background:user==='D'?'var(--btn-brown)':'#F48FB1', color:'white', width:'30px', height:'30px', borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:'bold'}}>{user[0]}</div></div>
+                    <div className="content-area">
+                        {tab === 'itinerary' && <ItineraryView data={data} setData={setData} />}
+                        {tab === 'diary' && <DiaryView data={data} setData={setData} />}
+                        {tab === 'money' && <MoneyView data={data} setData={setData} />}
+                        {tab === 'packing' && <PackingView data={data} setData={setData} />}
+                    </div>
+                    <div className="bottom-nav">
+                        <div className={`nav-icon ${tab==='itinerary'?'active':''}`} onClick={()=>setTab('itinerary')}>📅<span className="nav-label">行程</span></div>
+                        <div className={`nav-icon ${tab==='diary'?'active':''}`} onClick={()=>setTab('diary')}>📖<span className="nav-label">日記</span></div>
+                        <div className={`nav-icon ${tab==='money'?'active':''}`} onClick={()=>setTab('money')}>💰<span className="nav-label">記帳</span></div>
+                        <div className={`nav-icon ${tab==='packing'?'active':''}`} onClick={()=>setTab('packing')}>🎒<span className="nav-label">行李</span></div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
